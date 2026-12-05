@@ -1,0 +1,963 @@
+{
+  "datasets": [
+    {
+      "name": "seg_kpis",
+      "displayName": "Customer Segment KPIs",
+      "config": {
+        "version": "1.1",
+        "source": "catalog_rahul1.analytics.mv_customer_segment_kpis",
+        "dimensions": [
+          {
+            "name": "Customer Segment",
+            "expr": "customer_segment"
+          },
+          {
+            "name": "Risk Category",
+            "expr": "risk_category"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Customers",
+            "expr": "SUM(total_customers)"
+          },
+          {
+            "name": "Active Customers",
+            "expr": "SUM(active_customers)"
+          },
+          {
+            "name": "Total Deposits",
+            "expr": "SUM(total_deposits)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "INR",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Total Withdrawals",
+            "expr": "SUM(total_withdrawals)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "INR",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Net Flow",
+            "expr": "SUM(net_flow)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "INR",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Fee Revenue",
+            "expr": "SUM(total_fees)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "INR",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "txn_trends",
+      "displayName": "Monthly Transaction Trends",
+      "config": {
+        "version": "1.1",
+        "source": "catalog_rahul1.analytics.mv_monthly_transaction_trends",
+        "dimensions": [
+          {
+            "name": "Month",
+            "expr": "txn_month"
+          },
+          {
+            "name": "Transaction Type",
+            "expr": "transaction_type"
+          },
+          {
+            "name": "Channel",
+            "expr": "channel"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Transactions",
+            "expr": "SUM(transaction_count)"
+          },
+          {
+            "name": "Transaction Amount",
+            "expr": "SUM(total_amount)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "INR",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Txn Fee Revenue",
+            "expr": "SUM(fee_revenue)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "INR",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Failed Transactions",
+            "expr": "SUM(failed_count)"
+          },
+          {
+            "name": "Failure Rate",
+            "expr": "MEASURE(`Failed Transactions`) / MEASURE(`Transactions`)",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 2.0
+              }
+            }
+          },
+          {
+            "name": "Avg Transaction Amount",
+            "expr": "MEASURE(`Transaction Amount`) / MEASURE(`Transactions`)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "INR",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "high_risk",
+      "displayName": "High-Risk Transactions",
+      "config": {
+        "version": "1.1",
+        "source": "catalog_rahul1.analytics.mv_high_risk_transactions",
+        "dimensions": [
+          {
+            "name": "Transaction Time",
+            "expr": "transaction_date_ts"
+          },
+          {
+            "name": "Customer Segment",
+            "expr": "customer_segment"
+          },
+          {
+            "name": "Risk Category",
+            "expr": "risk_category"
+          },
+          {
+            "name": "Transaction Mode",
+            "expr": "transaction_mode"
+          },
+          {
+            "name": "Channel",
+            "expr": "channel"
+          },
+          {
+            "name": "Branch",
+            "expr": "branch_name"
+          }
+        ],
+        "measures": [
+          {
+            "name": "High-Risk Transactions",
+            "expr": "COUNT(transaction_id)"
+          },
+          {
+            "name": "High-Risk Amount",
+            "expr": "SUM(amount)",
+            "format": {
+              "type": "currency",
+              "currencyCode": "INR",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 0.0
+              }
+            }
+          },
+          {
+            "name": "Avg Fraud Score",
+            "expr": "AVG(fraud_risk_score)"
+          },
+          {
+            "name": "Customers Affected",
+            "expr": "COUNT(DISTINCT customer_id)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "top_risk_list",
+      "displayName": "Top 100 Riskiest Transactions",
+      "queryLines": [
+        "SELECT transaction_id, transaction_date_ts, full_name, customer_segment, risk_category, transaction_mode, channel, amount, branch_name, fraud_risk_score\n",
+        "FROM catalog_rahul1.analytics.mv_high_risk_transactions\n",
+        "ORDER BY fraud_risk_score DESC, amount DESC\n",
+        "LIMIT 100"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Banking Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "header",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Banking Analytics Dashboard\n",
+                "Serving layer of the `banking-data-pipeline` job (catalog_rahul1.analytics materialized views, refreshed daily at 02:00 IST)."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_customers",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "seg_kpis",
+                  "fields": [
+                    {
+                      "name": "customers",
+                      "expression": "MEASURE(`Total Customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Total Customers",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "customers",
+                  "displayName": "Total Customers"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_active",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "seg_kpis",
+                  "fields": [
+                    {
+                      "name": "active",
+                      "expression": "MEASURE(`Active Customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Active Customers",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "active",
+                  "displayName": "Active Customers"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_txns",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "txn_trends",
+                  "fields": [
+                    {
+                      "name": "txns",
+                      "expression": "MEASURE(`Transactions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Valid Transactions",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "txns",
+                  "displayName": "Transactions",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_high_risk",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "high_risk",
+                  "fields": [
+                    {
+                      "name": "hr",
+                      "expression": "MEASURE(`High-Risk Transactions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "High-Risk Transactions (score >= 0.80)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "hr",
+                  "displayName": "High-Risk Transactions",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "monthly_amount",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "txn_trends",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "DATE_TRUNC('MONTH', `Month`)"
+                    },
+                    {
+                      "name": "type",
+                      "expression": "`Transaction Type`"
+                    },
+                    {
+                      "name": "amount",
+                      "expression": "MEASURE(`Transaction Amount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Monthly Transaction Amount by Type",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "amount",
+                  "displayName": "Amount (INR)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "type",
+                  "displayName": "Transaction Type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "segment_flows",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "seg_kpis",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`Customer Segment`"
+                    },
+                    {
+                      "name": "deposits",
+                      "expression": "MEASURE(`Total Deposits`)"
+                    },
+                    {
+                      "name": "withdrawals",
+                      "expression": "MEASURE(`Total Withdrawals`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Deposits vs Withdrawals by Customer Segment",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "segment",
+                  "displayName": "Customer Segment",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "deposits",
+                      "displayName": "Deposits"
+                    },
+                    {
+                      "fieldName": "withdrawals",
+                      "displayName": "Withdrawals"
+                    }
+                  ]
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "txns_by_channel",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "txn_trends",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`Channel`"
+                    },
+                    {
+                      "name": "txns",
+                      "expression": "MEASURE(`Transactions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Transactions by Channel",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "txns"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "txns",
+                  "displayName": "Transactions",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "failure_rate_trend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "txn_trends",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "DATE_TRUNC('MONTH', `Month`)"
+                    },
+                    {
+                      "name": "failure_rate",
+                      "expression": "MEASURE(`Failure Rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Monthly Transaction Failure Rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "failure_rate",
+                  "displayName": "Failure Rate",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "risk_by_mode",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "high_risk",
+                  "fields": [
+                    {
+                      "name": "mode",
+                      "expression": "`Transaction Mode`"
+                    },
+                    {
+                      "name": "hr_amount",
+                      "expression": "MEASURE(`High-Risk Amount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "High-Risk Amount by Transaction Mode",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "mode",
+                  "displayName": "Transaction Mode",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "hr_amount"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "hr_amount",
+                  "displayName": "High-Risk Amount (INR)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "risk_by_segment",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "high_risk",
+                  "fields": [
+                    {
+                      "name": "risk_cat",
+                      "expression": "`Risk Category`"
+                    },
+                    {
+                      "name": "segment",
+                      "expression": "`Customer Segment`"
+                    },
+                    {
+                      "name": "hr_count",
+                      "expression": "MEASURE(`High-Risk Transactions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "High-Risk Transactions by Customer Risk Category and Segment",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "risk_cat",
+                  "displayName": "Customer Risk Category",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "hr_count",
+                  "displayName": "High-Risk Transactions",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "segment",
+                  "displayName": "Customer Segment",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "mark": {
+                "layout": "stack"
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 17,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top_risk_table",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "top_risk_list",
+                  "fields": [
+                    {
+                      "name": "transaction_id",
+                      "expression": "`transaction_id`"
+                    },
+                    {
+                      "name": "transaction_date_ts",
+                      "expression": "`transaction_date_ts`"
+                    },
+                    {
+                      "name": "full_name",
+                      "expression": "`full_name`"
+                    },
+                    {
+                      "name": "customer_segment",
+                      "expression": "`customer_segment`"
+                    },
+                    {
+                      "name": "risk_category",
+                      "expression": "`risk_category`"
+                    },
+                    {
+                      "name": "transaction_mode",
+                      "expression": "`transaction_mode`"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "amount",
+                      "expression": "`amount`"
+                    },
+                    {
+                      "name": "branch_name",
+                      "expression": "`branch_name`"
+                    },
+                    {
+                      "name": "fraud_risk_score",
+                      "expression": "`fraud_risk_score`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Top 100 Riskiest Transactions (fraud operations queue)",
+                "showTitle": true
+              },
+              "rowsPerPage": 25,
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "transaction_id",
+                    "displayName": "Transaction ID"
+                  },
+                  {
+                    "fieldName": "transaction_date_ts",
+                    "displayName": "Time"
+                  },
+                  {
+                    "fieldName": "full_name",
+                    "displayName": "Customer"
+                  },
+                  {
+                    "fieldName": "customer_segment",
+                    "displayName": "Segment"
+                  },
+                  {
+                    "fieldName": "risk_category",
+                    "displayName": "Customer Risk"
+                  },
+                  {
+                    "fieldName": "transaction_mode",
+                    "displayName": "Mode"
+                  },
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel"
+                  },
+                  {
+                    "fieldName": "amount",
+                    "displayName": "Amount"
+                  },
+                  {
+                    "fieldName": "branch_name",
+                    "displayName": "Branch"
+                  },
+                  {
+                    "fieldName": "fraud_risk_score",
+                    "displayName": "Fraud Score"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 23,
+            "width": 12,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ]
+}
